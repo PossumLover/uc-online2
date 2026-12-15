@@ -128,7 +128,7 @@ All keys live under `[Settings]` unless noted.
 | `EmulateTicket` | `false` | [Ticket emulation](#ticket-emulation) for peer-validated multiplayer. |
 | `PassthroughTicket` | `false` | Explicitly use genuine Steam tickets. Overrides `EmulateTicket` when both are enabled. |
 | `Client` | *(none)* | Pin the `SteamClient()` version for [old-SDK games](#old-sdk-games-client), e.g. `017`. |
-| `SDR` | `false` | [Steam Datagram Relay](#steam-datagram-relay-sdr) split context. Requires `ogAppId`. |
+| `SDR` | `false` | **Being phased out. Leave disabled.** [Steam Datagram Relay](#steam-datagram-relay-sdr) split context. Requires `ogAppId`. |
 | `GetStubbedLol` | `false` | Patch [SteamStub](#steamstub) at runtime instead of unpacking. |
 | `LoadOverlay` | `true` | Set `no` to keep Steam's overlay renderer [out of the process](#overlay). |
 | `LogOverlay` | `no` | Write `steam_overlay.log` from the early overlay proxy. |
@@ -168,10 +168,10 @@ a different game.
    only stops the upload; writes still go to the shared folder. So they get somewhere
    else to land.
 
-Anything already in the spoofed app's cloud folder is **copied** into `uco_cloud\` the
-first time the game runs with this on, so an existing save is not left behind. Nothing
-is deleted — the originals stay where they were, and `%TEMP%\uc_online2.log` lists what
-was imported.
+When a game reads an existing save for the first time, LocalSaves copies that file
+into `uco_cloud` and leaves the original in place. Files the game never requests
+stay in the shared folder. The `.uco_known` file records previous saves and deletions
+so deleted saves stay deleted after a restart. Keep this file with your backups.
 
 Set `LocalSaves=false` to go back to writing straight into the spoofed AppId's cloud
 folder. Workshop/UGC is unaffected either way; it still talks to real Steam.

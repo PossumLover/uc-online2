@@ -21,6 +21,17 @@
 #include "include/sdk/steam_gameserver.h"
 #include "include/sdk/isteamapplist.h"
 
+// Calling convention for the local save interfaces and Steamworks SDK adapters.
+#if defined(_M_IX86)
+	#define UCO_THISCALL  __fastcall
+	#define UCO_EDX       , void* /*edx*/
+	#define UCO_EDX_ARG   , nullptr
+#else
+	#define UCO_THISCALL
+	#define UCO_EDX
+	#define UCO_EDX_ARG
+#endif
+
 // forward-declare logging so it can be used in class methods declared below
 void UCOLOG(const char* fmt, ...);
 

@@ -35,7 +35,10 @@ void InstallEarlyAppIdHook(ISteamUtils* pUtils);
 #include "include/api/api_client.h"
 #include "include/api/api_interfaces.h"
 #include "include/api/api_interfaces_v.h"
+#include "include/api/api_newsdk.h"
+#include "include/api/api_interfaces_v_compat.h"
 #include "include/api/api_gameserver.h"
+#include "include/api/api_legacy_exports.h"
 #include "include/api/api_breakpad.h"
 #include "include/api/api_shutdown.h"
 #include "include/api/api_factory.h"
@@ -928,6 +931,7 @@ bool CCallbackDispatcher::FreeManualSynthetic()
 bool CCallbackDispatcher::DispatchToTarget(int iCallback, void* pvData, uint32 cubData,
                                            HSteamUser user, bool bServer)
 {
+	m_CurrentUser = user;   // reported by Steam_GetHSteamUserCurrent
 	CCallbackBase* target = nullptr;
 	// Request-scoped networking and ticket listeners are commonly registered
 	// alongside an older long-lived wrapper. The listener created for the active
@@ -2046,51 +2050,51 @@ void UcoInstallUserAuthHooks(void* pIface, const char* ver)
 // The detours never call the original: with LocalSaves on, the local store IS
 // the storage. UGC/workshop slots are left alone and still reach real Steam.
 // ------------------------------------------------------------
-static bool S_CALLTYPE Hooked_RS_FileWrite(void*, const char* f, const void* p, int32 n)
+static bool UCO_THISCALL Hooked_RS_FileWrite(void* UCO_EDX, const char* f, const void* p, int32 n)
 { return UcoCloudEmu::FileWrite(f, p, n); }
-static int32 S_CALLTYPE Hooked_RS_FileRead(void*, const char* f, void* p, int32 n)
+static int32 UCO_THISCALL Hooked_RS_FileRead(void* UCO_EDX, const char* f, void* p, int32 n)
 { return UcoCloudEmu::FileRead(f, p, n); }
-static SteamAPICall_t S_CALLTYPE Hooked_RS_FileWriteAsync(void*, const char* f, const void* p, uint32 n)
+static SteamAPICall_t UCO_THISCALL Hooked_RS_FileWriteAsync(void* UCO_EDX, const char* f, const void* p, uint32 n)
 { return UcoCloudEmu::FileWriteAsync(f, p, n); }
-static SteamAPICall_t S_CALLTYPE Hooked_RS_FileReadAsync(void*, const char* f, uint32 off, uint32 n)
+static SteamAPICall_t UCO_THISCALL Hooked_RS_FileReadAsync(void* UCO_EDX, const char* f, uint32 off, uint32 n)
 { return UcoCloudEmu::FileReadAsync(f, off, n); }
-static bool S_CALLTYPE Hooked_RS_FileReadAsyncComplete(void*, SteamAPICall_t h, void* p, uint32 n)
+static bool UCO_THISCALL Hooked_RS_FileReadAsyncComplete(void* UCO_EDX, SteamAPICall_t h, void* p, uint32 n)
 { return UcoCloudEmu::FileReadAsyncComplete(h, p, n); }
-static bool S_CALLTYPE Hooked_RS_FileForget(void*, const char* f)
+static bool UCO_THISCALL Hooked_RS_FileForget(void* UCO_EDX, const char* f)
 { return UcoCloudEmu::FileForget(f); }
-static bool S_CALLTYPE Hooked_RS_FileDelete(void*, const char* f)
+static bool UCO_THISCALL Hooked_RS_FileDelete(void* UCO_EDX, const char* f)
 { return UcoCloudEmu::FileDelete(f); }
-static bool S_CALLTYPE Hooked_RS_SetSyncPlatforms(void*, const char*, ERemoteStoragePlatform)
+static bool UCO_THISCALL Hooked_RS_SetSyncPlatforms(void* UCO_EDX, const char*, ERemoteStoragePlatform)
 { return true; }
-static UGCFileWriteStreamHandle_t S_CALLTYPE Hooked_RS_FileWriteStreamOpen(void*, const char* f)
+static UGCFileWriteStreamHandle_t UCO_THISCALL Hooked_RS_FileWriteStreamOpen(void* UCO_EDX, const char* f)
 { return UcoCloudEmu::FileWriteStreamOpen(f); }
-static bool S_CALLTYPE Hooked_RS_FileWriteStreamWriteChunk(void*, UGCFileWriteStreamHandle_t h, const void* p, int32 n)
+static bool UCO_THISCALL Hooked_RS_FileWriteStreamWriteChunk(void* UCO_EDX, UGCFileWriteStreamHandle_t h, const void* p, int32 n)
 { return UcoCloudEmu::FileWriteStreamWriteChunk(h, p, n); }
-static bool S_CALLTYPE Hooked_RS_FileWriteStreamClose(void*, UGCFileWriteStreamHandle_t h)
+static bool UCO_THISCALL Hooked_RS_FileWriteStreamClose(void* UCO_EDX, UGCFileWriteStreamHandle_t h)
 { return UcoCloudEmu::FileWriteStreamClose(h); }
-static bool S_CALLTYPE Hooked_RS_FileWriteStreamCancel(void*, UGCFileWriteStreamHandle_t h)
+static bool UCO_THISCALL Hooked_RS_FileWriteStreamCancel(void* UCO_EDX, UGCFileWriteStreamHandle_t h)
 { return UcoCloudEmu::FileWriteStreamCancel(h); }
-static bool S_CALLTYPE Hooked_RS_FileExists(void*, const char* f)
+static bool UCO_THISCALL Hooked_RS_FileExists(void* UCO_EDX, const char* f)
 { return UcoCloudEmu::FileExists(f); }
-static bool S_CALLTYPE Hooked_RS_FilePersisted(void*, const char* f)
+static bool UCO_THISCALL Hooked_RS_FilePersisted(void* UCO_EDX, const char* f)
 { return UcoCloudEmu::FilePersisted(f); }
-static int32 S_CALLTYPE Hooked_RS_GetFileSize(void*, const char* f)
+static int32 UCO_THISCALL Hooked_RS_GetFileSize(void* UCO_EDX, const char* f)
 { return UcoCloudEmu::GetFileSize(f); }
-static int64 S_CALLTYPE Hooked_RS_GetFileTimestamp(void*, const char* f)
+static int64 UCO_THISCALL Hooked_RS_GetFileTimestamp(void* UCO_EDX, const char* f)
 { return UcoCloudEmu::GetFileTimestamp(f); }
-static ERemoteStoragePlatform S_CALLTYPE Hooked_RS_GetSyncPlatforms(void*, const char*)
+static ERemoteStoragePlatform UCO_THISCALL Hooked_RS_GetSyncPlatforms(void* UCO_EDX, const char*)
 { return k_ERemoteStoragePlatformAll; }
-static int32 S_CALLTYPE Hooked_RS_GetFileCount(void*)
+static int32 UCO_THISCALL Hooked_RS_GetFileCount(void* UCO_EDX)
 { return UcoCloudEmu::GetFileCount(); }
-static const char* S_CALLTYPE Hooked_RS_GetFileNameAndSize(void*, int i, int32* pSize)
+static const char* UCO_THISCALL Hooked_RS_GetFileNameAndSize(void* UCO_EDX, int i, int32* pSize)
 { return UcoCloudEmu::GetFileNameAndSize(i, pSize); }
-static bool S_CALLTYPE Hooked_RS_GetQuota(void*, uint64* pTotal, uint64* pAvail)
+static bool UCO_THISCALL Hooked_RS_GetQuota(void* UCO_EDX, uint64* pTotal, uint64* pAvail)
 { return UcoCloudEmu::GetQuota(pTotal, pAvail); }
-static bool S_CALLTYPE Hooked_RS_IsCloudEnabled(void*)
+static bool UCO_THISCALL Hooked_RS_IsCloudEnabled(void* UCO_EDX)
 { return UcoCloudEmu::IsCloudEnabled(); }
 // Deliberately does nothing: forwarding would flip the real Steam Cloud setting
 // for Spacewar, outside this game and permanently.
-static void S_CALLTYPE Hooked_RS_SetCloudEnabledForApp(void*, bool) {}
+static void UCO_THISCALL Hooked_RS_SetCloudEnabledForApp(void* UCO_EDX, bool) {}
 
 struct UcoRemoteStorageLayout
 {
@@ -2107,7 +2111,7 @@ static bool UcoRemoteStorageLayoutFor(const char* ver, UcoRemoteStorageLayout& o
     if (!ver || _strnicmp(ver, kPrefix, kPrefixLen) != 0)
         return false;
     const int n = atoi(ver + kPrefixLen);
-    if (n >= 13)
+    if (n >= 13 && n <= 16)
     {
         out = { 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12,
                 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 };
@@ -2120,7 +2124,7 @@ static bool UcoRemoteStorageLayoutFor(const char* ver, UcoRemoteStorageLayout& o
                 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 };
         return true;
     }
-    return false;   // 009 and older: layouts not verified, so do not touch them
+    return false;   // 009 and older, or newer than 016: not verified, do not touch
 }
 
 void UcoInstallRemoteStorageHooks(void* pIface, const char* ver)
@@ -2128,18 +2132,6 @@ void UcoInstallRemoteStorageHooks(void* pIface, const char* ver)
     if (!UcoCloudEmu::Enabled() || !pIface || !ver)
         return;
 
-#if defined(_M_IX86)
-    // These interface methods are __thiscall on x86 (this in ECX) but the
-    // detours above are __cdecl, so every argument would land one slot off --
-    // see the same open bug on the DLC/auth hooks. A wrong bool there is a
-    // cosmetic glitch; here it would write a corrupt save, so 32-bit games get
-    // only the flat-export path (which passes instancePtr explicitly and is
-    // unaffected). That covers Steamworks.NET and most 32-bit Unity titles.
-    (void)ver;
-    UCOLOG("[UCOnline2] LocalSaves: skipping RemoteStorage vtable hooks on x86 "
-           "(calling convention); the flat SteamAPI_* exports still go local");
-    return;
-#else
 
     UcoRemoteStorageLayout L = {};
     if (!UcoRemoteStorageLayoutFor(ver, L))
@@ -2159,13 +2151,6 @@ void UcoInstallRemoteStorageHooks(void* pIface, const char* ver)
             return;
     if (s_seenCount < (int)(sizeof(s_seen) / sizeof(s_seen[0])))
         s_seen[s_seenCount++] = (void*)vt;
-
-    // Pull any existing save out of the spoofed app's cloud bucket FIRST --
-    // after the hooks are on, this interface just reads the local store back.
-    UcoCloudEmu::ImportFromSteam(pIface,
-        (UcoCloudEmu::PfnGetFileCount)vt[L.count],
-        (UcoCloudEmu::PfnGetFileNameAndSize)vt[L.nameAndSize],
-        (UcoCloudEmu::PfnFileRead)vt[L.read]);
 
     MH_Initialize();
 
@@ -2197,14 +2182,23 @@ void UcoInstallRemoteStorageHooks(void* pIface, const char* ver)
     };
 
     int ok = 0, applicable = 0;
+    void *srcCount = nullptr, *srcNameAndSize = nullptr, *srcRead = nullptr, *srcTimestamp = nullptr;
     for (const Item& it : items)
     {
         if (it.index < 0)                          // method absent in this version
             continue;
         ++applicable;
         void* target = vt[it.index];
-        void* dummyOriginal = nullptr;             // detours never call through
-        MH_STATUS st = MH_CreateHook(target, it.detour, &dummyOriginal);
+        void* original = nullptr;
+        MH_STATUS st = MH_CreateHook(target, it.detour, &original);
+        // The detours never call through, but the on-demand save import does: it
+        // reads the spoofed app's real bucket through these three trampolines.
+        if (st == MH_OK) {
+            if (it.index == L.count)       srcCount = original;
+            if (it.index == L.nameAndSize) srcNameAndSize = original;
+            if (it.index == L.read)        srcRead = original;
+            if (it.index == L.timestamp)   srcTimestamp = original;
+        }
         if (st == MH_ERROR_ALREADY_CREATED)        // shared impl across versions
         {
             ++ok;
@@ -2217,9 +2211,15 @@ void UcoInstallRemoteStorageHooks(void* pIface, const char* ver)
                 ver, it.name, it.index, st);
     }
 
+    UcoCloudEmu::SetSource(pIface,
+        (UcoCloudEmu::PfnGetFileCount)srcCount,
+        (UcoCloudEmu::PfnGetFileNameAndSize)srcNameAndSize,
+        (UcoCloudEmu::PfnFileRead)srcRead,
+        (UcoCloudEmu::PfnGetFileTimestamp)srcTimestamp);
+
     UCOLOG("[UCOnline2] LocalSaves: %d/%d RemoteStorage hooks installed on %s",
         ok, applicable, ver);
-#endif
+
 }
 
 void InstallSteamSpoofHooks()
